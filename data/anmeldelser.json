@@ -58,5 +58,12 @@
     "vare": "Termokop 35 cl",
     "stjerner": 5,
     "tekst": "Holder kaffen varm i et par timer."
+  },
+  {
+    "vare_id": "V01",
+    "vare": "Håndkværn Fjord",
+    "stjerner": 5,
+    "tekst": "very good",
+    "navn": "hi"
   }
 ]

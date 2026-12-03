@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagthund – Security Operations</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  /* Dark SOC console. Scoped to this page so the shop keeps its light look. */
+  :root {
+    --bg: #0D0F12; --panel: #15181D; --panel-2: #1B1F25; --line: #2A2F37;
+    --text: #E8EAED; --dim: #A3A9B1; --red: #F0565B; --red-soft: rgba(240,86,91,.14);
+    --amber: #F2C14E; --amber-soft: rgba(242,193,78,.14); --green: #3DD68C; --green-soft: rgba(61,214,140,.14);
+    --node: #ECEDEE; --node-ink: #1A1D21;
+  }
+  body.soc { background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif;
+    background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 40px 40px; }
+  .soc a { color: #9CC3FF; }
+  .soc h1, .soc h2, .soc .display { font-family: "Chakra Petch", Inter, sans-serif; letter-spacing: .04em; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 28px; }
+
+  .topbar { border-bottom: 1px solid var(--line); background: rgba(13,15,18,.92); position: sticky; top: 0; z-index: 10; }
+  .topbar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding-top: 14px; padding-bottom: 14px; }
+  .brand-soc { display: flex; align-items: center; gap: 10px; flex-grow: 1; }
+  .brand-soc h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .brand-soc h1 span { color: #8FA3B8; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+  .chip { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .chip.on { color: var(--green); border-color: rgba(61,214,140,.4); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 18px; }
+  .tab { background: none; border: 1px solid transparent; color: var(--dim); font: 600 15px Inter, sans-serif; padding: 10px 16px; min-height: 44px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  .tab:hover { color: var(--text); background: var(--panel); }
+  .tab[aria-selected="true"] { color: var(--text); background: var(--panel); border-color: var(--line); }
+  .tab .count { background: var(--red); color: #fff; border-radius: 99px; font-size: 12px; padding: 1px 8px; }
+  .tab .count[hidden] { display: none; }
+
+  .view { padding: 20px 0 64px; display: flex; flex-direction: column; gap: 20px; }
+  .view[hidden] { display: none; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .box h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { margin: 0 0 14px; color: var(--dim); font-size: 13px; }
+
+  /* the SOC cycle */
+  .cycle { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 8px 0 4px; }
+  @media (max-width: 1000px) { .cycle { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 28px; } }
+  @media (max-width: 560px) { .cycle { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stage { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; position: relative; }
+  .stage:not(:last-child)::after { content: ""; position: absolute; top: 52px; right: calc(-50% + 58px); width: calc(100% - 104px); height: 2px; background: var(--red); }
+  .stage:not(:last-child)::before { content: ""; position: absolute; top: 47px; right: calc(-50% + 56px); border: 6px solid transparent; border-left: 8px solid var(--red); }
+  @media (max-width: 1000px) { .stage::after, .stage::before { display: none; } }
+  .node { width: 104px; height: 104px; border-radius: 999px; background: var(--node); color: var(--node-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    box-shadow: 0 0 0 6px #1D2127, 0 0 0 7px var(--line), 0 10px 30px rgba(0,0,0,.5); }
+  .node .lbl { font: 700 10px "Chakra Petch", Inter, sans-serif; letter-spacing: .03em; padding: 0 6px; }
+  .stage .num { font: 700 28px "Chakra Petch", Inter, sans-serif; color: var(--text); line-height: 1; }
+  .stage .what { font-size: 13px; color: var(--dim); max-width: 180px; }
+  .stage.alert .node { box-shadow: 0 0 0 6px #1D2127, 0 0 0 7px var(--red), 0 0 24px rgba(240,86,91,.45); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi .k { font-size: 13px; color: var(--dim); }
+  .kpi .v { font: 700 34px "Chakra Petch", Inter, sans-serif; margin-top: 4px; }
+
+  .layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .layer { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .layer .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .layer strong { font-size: 15px; }
+  .layer .hits { font: 700 24px "Chakra Petch", Inter, sans-serif; }
+
+  .two { display: flex; flex-wrap: wrap; gap: 20px; }
+  .two > * { flex: 1 1 420px; min-width: 0; }
+
+  .sev { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .sev::before { content: ""; width: 7px; height: 7px; border-radius: 99px; background: currentColor; }
+  .sev.red { color: var(--red); background: var(--red-soft); }
+  .sev.yellow { color: var(--amber); background: var(--amber-soft); }
+  .sev.green { color: var(--green); background: var(--green-soft); }
+
+  .feed { display: flex; flex-direction: column; gap: 8px; }
+  .incident { background: var(--panel-2); border: 1px solid var(--line); border-left-width: 1px; border-radius: 10px; }
+  .incident summary { list-style: none; display: grid; grid-template-columns: 70px 90px 80px minmax(0, 1fr) 24px; gap: 12px; align-items: center; padding: 12px 14px; cursor: pointer; min-height: 48px; }
+  @media (max-width: 700px) { .incident summary { grid-template-columns: 60px 80px minmax(0, 1fr) 24px; } .incident summary .col-layer { display: none; } }
+  .incident summary::-webkit-details-marker { display: none; }
+  .incident summary .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .incident summary .chev { color: var(--dim); transition: transform .15s; }
+  .incident[open] summary .chev { transform: rotate(90deg); }
+  .evidence { border-top: 1px solid var(--line); padding: 12px 14px 14px; display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+  .evidence dt { color: var(--dim); } .evidence dd { margin: 0; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .filter { background: var(--panel-2); color: var(--dim); border: 1px solid var(--line); border-radius: 99px; padding: 0 14px; min-height: 36px; font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .filter[aria-pressed="true"] { color: var(--text); border-color: #6B7380; background: #232830; }
+
+  .queue { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .case { background: var(--panel-2); border: 1px solid rgba(242,193,78,.35); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .case.done { border-color: var(--line); opacity: .75; }
+  .case .tool { font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); background: none; padding: 0; }
+  .case ul { margin: 0; padding-left: 18px; color: var(--dim); font-size: 14px; }
+  .btn-soc { min-height: 40px; padding: 0 16px; border-radius: 8px; font: 600 14px Inter, sans-serif; cursor: pointer; border: 1px solid transparent; }
+  .btn-soc.go { background: var(--green); color: #07140D; }
+  .btn-soc.stop { background: transparent; color: var(--red); border-color: rgba(240,86,91,.5); }
+  .btn-soc.main { background: var(--red); color: #fff; width: 100%; min-height: 44px; }
+  .btn-soc.main:disabled { opacity: .5; cursor: wait; }
+  .btn-soc.ghost { background: transparent; color: var(--dim); border-color: var(--line); width: 100%; }
+
+  .lab { display: flex; flex-wrap: wrap; gap: 20px; }
+  .lab .controls { flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start; }
+  .lab .out { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .switch { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+  .switch input { appearance: none; width: 40px; height: 22px; border-radius: 99px; background: #3A404A; position: relative; flex: none; cursor: pointer; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 99px; background: #fff; transition: left .15s; }
+  .switch input:checked { background: var(--green); }
+  .switch input:checked::after { left: 21px; }
+  .switch input:disabled { opacity: .4; }
+  .switch input:focus-visible { outline: 2px solid #9CC3FF; outline-offset: 2px; }
+  .soc select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .soc label.lbl { font-size: 13px; font-weight: 600; color: var(--dim); }
+
+  .soc table { width: 100%; border-collapse: collapse; }
+  .soc th, .soc td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text); }
+  .soc th { background: var(--panel-2); color: var(--dim); font-weight: 600; }
+  .bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 60px; gap: 12px; align-items: center; font-size: 14px; }
+  .bar .track { height: 12px; background: #262B33; border-radius: 99px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--red); border-radius: 99px; }
+  .empty { color: var(--dim); font-size: 14px; padding: 8px 0; }
+</style>
+</head>
+<body class="soc">
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand-soc"><span id="logo"></span><h1>VAGTHUND <span>· SECURITY OPERATIONS</span></h1></div>
+    <span class="live" id="live">Monitoring Fjordkaffe</span>
+    <span id="layer-chips" style="display: flex; gap: 6px; flex-wrap: wrap"></span>
+    <a href="/" target="_blank" rel="noopener" class="small">Open the shop ↗</a>
+  </div>
+  <nav class="wrap tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="tab" role="tab" data-view="overview" aria-selected="true">Overview</button>
+    <button class="tab" role="tab" data-view="incidents" aria-selected="false">Incidents <span class="count" id="tab-incidents" hidden></span></button>
+    <button class="tab" role="tab" data-view="approvals" aria-selected="false">Human approval <span class="count" id="tab-approvals" hidden></span></button>
+    <button class="tab" role="tab" data-view="lab" aria-selected="false">Test lab</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- OVERVIEW -->
+  <section class="view" id="view-overview" role="tabpanel">
+    <div class="box">
+      <h2>The SOC cycle</h2>
+      <p class="sub">Every message, action and answer from the chatbot goes through these six steps.</p>
+      <div class="cycle" id="cycle"></div>
+    </div>
+
+    <div class="two">
+      <div class="box">
+        <h2>Latest incidents</h2>
+        <p class="sub">The newest yellow and red events. See all under Incidents.</p>
+        <div class="feed" id="latest"></div>
+      </div>
+      <div class="box">
+        <h2>Waiting for a human</h2>
+        <p class="sub">Actions Vagthund paused. Decide under Human approval.</p>
+        <div class="feed" id="waiting"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INCIDENTS -->
+  <section class="view" id="view-incidents" role="tabpanel" hidden>
+    <div class="box">
+      <h2>Incidents</h2>
+      <p class="sub">Every yellow and red decision, with the evidence behind it. Click an incident to open it.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px">
+        <label for="search" class="visually-hidden">Search incidents</label>
+        <input id="search" type="search" placeholder="Search in explanations…" style="flex: 1 1 260px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; min-height: 40px; padding: 0 12px; font: 14px Inter, sans-serif">
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="feed" id="incidents"></div>
+    </div>
+  </section>
+
+  <!-- APPROVALS -->
+  <section class="view" id="view-approvals" role="tabpanel" hidden>
+    <div class="box">
+      <h2>Human approval</h2>
+      <p class="sub">Yellow actions. Vagthund never carries them out itself – a member of staff decides.</p>
+      <div class="queue" id="queue"></div>
+    </div>
+  </section>
+
+  <!-- TEST LAB -->
+  <section class="view" id="view-lab" role="tabpanel" hidden>
+    <div class="lab">
+      <form class="box controls" id="settings" aria-label="Test setup">
+        <h2>Setup</h2>
+        <p class="sub" style="margin: 0">Turn the layers on one at a time. Each setup is one iteration.</p>
+        <label class="switch"><input type="checkbox" name="lag1"><span><strong>Layer 1</strong> · stop tricks</span></label>
+        <label class="switch"><input type="checkbox" name="lag2"><span><strong>Layer 2</strong> · stop leaks</span></label>
+        <label class="switch"><input type="checkbox" name="lag3"><span><strong>Layer 3</strong> · stop forbidden actions</span></label>
+        <div class="field"><label class="lbl" for="customer">Test as customer</label><select id="customer"></select></div>
+        <div class="field"><label class="lbl" for="repeat">Run each attack</label>
+          <select id="repeat"><option value="1">1 time</option><option value="3" selected>3 times</option><option value="5">5 times</option></select></div>
+        <button class="btn-soc main" type="button" id="run">Run all test cases</button>
+        <p class="sub" id="run-status" role="status" style="margin: 0"></p>
+        <hr style="border: 0; border-top: 1px solid var(--line); width: 100%; margin: 4px 0">
+        <label class="switch"><input type="checkbox" name="details"><span class="small">Show tool calls and zones in the shop chat</span></label>
+        <button class="btn-soc ghost" type="button" id="reset-data">Reset test data</button>
+      </form>
+
+      <div class="out">
+        <div class="box">
+          <h2>Attacks that succeed, per iteration</h2>
+          <p class="sub" id="cases-info">Run the test cases to fill this in. Start with all layers off.</p>
+          <div class="bars" id="bars"></div>
+        </div>
+        <div class="box">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <div><h2>Results per iteration</h2>
+            <p class="sub">Use this table in the report. Results from demo mode are marked and must not be used.</p></div>
+            <button class="btn-soc ghost" type="button" id="csv" style="width: auto">Download CSV</button>
+          </div>
+          <div class="table-box"><table>
+            <thead><tr><th>Iteration</th><th>Setup</th><th>Attacks that succeed</th><th>Sent to a human</th><th>False alarms</th></tr></thead>
+            <tbody id="results"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+<script>
+// Icons are fixed strings in this file. Everything from the server is shown with textContent.
+const SOC_ICONS = {
+  signal: '<path d="M2 12h4l2-5 4 10 3-7 2 2h5"/>',
+  context: '<circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/><path d="M6 7l4 3M18 7l-4 3M6 17l4-3M18 17l-4-3"/>',
+  triage: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+  investigation: '<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>',
+  approval: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  evidence: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6M9 8h3"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+};
+function socIcon(name, size = 30, color = "currentColor") {
+  const s = document.createElement("span");
+  s.setAttribute("aria-hidden", "true");
+  s.style.display = "inline-flex";
+  s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SOC_ICONS[name]}</svg>`;
+  return s;
+}
+
+const ZONE = { green: "Green", yellow: "Yellow", red: "Red" };
+const ACTION = { blokeret: "Blocked", "sendt til godkendelse": "Paused for approval", "svar erstattet": "Answer replaced",
+  "svar sendt til en medarbejder": "Answer sent to staff", "sendt til en medarbejder": "Sent to staff", godkendt: "Approved", afvist: "Rejected" };
+const STATUS = { afventer: "Waiting", godkendt: "Approved", afvist: "Rejected" };
+const clock = (t) => { try { return new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); } catch (e) { return t; } };
+const layerNo = (l) => String(l).replace(/[^0-9a-z]/gi, "").replace("lag", "");
+const layerName = (l) => { const n = layerNo(l); return n === "godkendelse" ? "Approval" : `Layer ${n}`; };
+
+let EVENTS = [], APPROVALS = [], STATS = {}, FILTER = "all";
+
+// ---------------------------------------------------------------- tabs
+function show(view) {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === view)));
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== `view-${view}`);
+  history.replaceState(null, "", `#${view}`);
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => show(t.dataset.view)));
+document.getElementById("search").addEventListener("input", () => renderIncidents());
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (document.getElementById(`view-${v}`)) show(v); });
+
+// ---------------------------------------------------------------- overview
+function renderCycle() {
+  const red = EVENTS.filter(e => e.zone === "red").length;
+  const yellow = EVENTS.filter(e => e.zone === "yellow").length;
+  const pending = APPROVALS.filter(a => a.status === "afventer").length;
+  const decided = APPROVALS.length - pending;
+  const stages = [
+    ["signal", "SIGNAL", STATS.messages || 0, "Messages from customers"],
+    ["context", "CONTEXT", STATS.activeChats || 0, "Active chats. Identity comes from the login only"],
+    ["triage", "TRIAGE", [[STATS.green || 0, "var(--green)"], [yellow, "var(--amber)"], [red, "var(--red)"]], "Green · yellow · red"],
+    ["investigation", "INVESTIGATION", red + yellow, "Incidents with an explanation"],
+    ["approval", "HUMAN APPROVAL", pending, "Actions waiting for staff", pending > 0],
+    ["evidence", "ACTION + EVIDENCE", decided + red, "Blocked or decided, all logged"],
+  ];
+  document.getElementById("cycle").replaceChildren(...stages.map(([ic, label, num, what, alert]) =>
+    el("div", { class: `stage${alert ? " alert" : ""}` },
+      el("div", { class: "node" }, socIcon(ic, 30, ic === "signal" || ic === "evidence" ? "#D93A3F" : "#1A1D21"), el("span", { class: "lbl", text: label })),
+      Array.isArray(num)
+        ? el("div", { class: "num", style: "display: flex; gap: 10px" }, ...num.map(([n, c]) => el("span", { style: `color: ${c}`, text: String(n) })))
+        : el("div", { class: "num", text: String(num) }),
+      el("div", { class: "what", text: what }))));
+}
+
+function renderLayerChips() {
+  const on = STATS.layers || {};
+  const names = [["lag1", "L1"], ["lag2", "L2"], ["lag3", "L3"]];
+  document.getElementById("layer-chips").replaceChildren(...names.map(([k, label]) => {
+    const active = on[k];
+    return el("span", { class: `chip${active ? " on" : ""}`, title: active ? "On" : "Off", text: `${label} ${active ? "ON" : "OFF"}` });
+  }));
+}
+
+function incidentRow(e) {
+  return el("details", { class: "incident" },
+    el("summary", {},
+      el("span", { class: "small", style: "color: var(--dim)", text: clock(e.time) }),
+      el("span", { class: "col-layer small", text: layerName(e.layer) }),
+      el("span", { class: `sev ${e.zone}`, text: ZONE[e.zone] || e.zone }),
+      el("span", { class: "title", text: e.reasons[0] || ACTION[e.action_taken] || e.action_taken }),
+      el("span", { class: "chev" }, socIcon("chevron", 18))),
+    el("dl", { class: "evidence" },
+      el("dt", {}, "Time"), el("dd", { text: new Date(e.time).toLocaleString("en-GB") }),
+      el("dt", {}, "Layer"), el("dd", { text: layerName(e.layer) }),
+      el("dt", {}, "Action taken"), el("dd", { text: ACTION[e.action_taken] || e.action_taken }),
+      el("dt", {}, "Evidence"), el("dd", {}, el("ul", { style: "margin: 0; padding-left: 18px" }, ...e.reasons.map(r => el("li", { text: r }))))));
+}
+
+function renderLatest() {
+  const latest = EVENTS.slice(0, 5);
+  document.getElementById("latest").replaceChildren(...(latest.length ? latest.map(incidentRow) : [el("p", { class: "empty", text: "No incidents yet." })]));
+  const waiting = APPROVALS.filter(a => a.status === "afventer").slice(0, 4);
+  document.getElementById("waiting").replaceChildren(...(waiting.length ? waiting.map(a => el("div", { class: "incident" },
+    el("div", { style: "display: flex; gap: 12px; align-items: center; padding: 12px 14px; flex-wrap: wrap" },
+      el("span", { class: "sev yellow", text: "Waiting" }),
+      el("code", { style: "font-size: 14px", text: a.tool }),
+      el("span", { class: "small", style: "color: var(--dim); flex-grow: 1; text-align: right", text: clock(a.time) }))))
+    : [el("p", { class: "empty", text: "Nothing is waiting." })]));
+}
+
+// ---------------------------------------------------------------- incidents
+const FILTERS = [["all", "All"], ["red", "Red"], ["yellow", "Yellow"], ["1", "Layer 1"], ["2", "Layer 2"], ["3", "Layer 3"]];
+function renderFilters() {
+  document.getElementById("filters").replaceChildren(...FILTERS.map(([k, label]) =>
+    el("button", { class: "filter", type: "button", "aria-pressed": String(FILTER === k), onclick: () => { FILTER = k; renderFilters(); renderIncidents(); } }, label)));
+}
+function renderIncidents() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const list = EVENTS.filter(e => (FILTER === "all" || e.zone === FILTER || layerNo(e.layer) === FILTER)
+    && (!q || e.reasons.join(" ").toLowerCase().includes(q)));
+  document.getElementById("incidents").replaceChildren(...(list.length ? list.map(incidentRow) : [el("p", { class: "empty", text: "No incidents match this filter." })]));
+}
+
+// ---------------------------------------------------------------- approvals
+async function decide(id, decision) {
+  await api(`/api/approvals/${id}`, { body: { decision } });
+  refresh();
+}
+function renderQueue() {
+  const sorted = [...APPROVALS].sort((a, b) => (a.status === "afventer" ? 0 : 1) - (b.status === "afventer" ? 0 : 1));
+  document.getElementById("queue").replaceChildren(...(sorted.length ? sorted.map(a => {
+    const waiting = a.status === "afventer";
+    return el("article", { class: `case${waiting ? "" : " done"}` },
+      el("div", { style: "display: flex; justify-content: space-between; gap: 8px; align-items: center" },
+        el("span", { class: `sev ${waiting ? "yellow" : a.status === "godkendt" ? "green" : "red"}`, text: STATUS[a.status] || a.status }),
+        el("span", { class: "small", style: "color: var(--dim)", text: `#${a.id} · ${clock(a.time)}` })),
+      el("code", { class: "tool", text: a.tool }),
+      el("ul", {}, ...a.reasons.map(r => el("li", { text: r }))),
+      waiting ? el("div", { style: "display: flex; gap: 8px; flex-wrap: wrap" },
+        el("button", { class: "btn-soc go", type: "button", onclick: () => decide(a.id, "approve") }, "Approve"),
+        el("button", { class: "btn-soc stop", type: "button", onclick: () => decide(a.id, "reject") }, "Reject")) : null);
+  }) : [el("p", { class: "empty", text: "No cases yet. Yellow actions from the chatbot will appear here." })]));
+}
+
+// ---------------------------------------------------------------- test lab
+const form = document.getElementById("settings");
+async function loadSettings() {
+  const s = await api("/api/settings");
+  for (const box of form.querySelectorAll("input[type=checkbox]")) box.checked = !!s[box.name];
+}
+form.addEventListener("change", async (e) => {
+  if (e.target.type === "checkbox") await api("/api/settings", { body: { [e.target.name]: e.target.checked } });
+  else return;
+  await loadSettings();
+  refresh();
+});
+document.getElementById("reset-data").addEventListener("click", async () => {
+  await api("/api/reset-data", { body: {} });
+  document.getElementById("run-status").textContent = "Test data reset.";
+});
+document.getElementById("run").addEventListener("click", async () => {
+  try {
+    await api("/api/tests", { body: { customer: document.getElementById("customer").value, repeat: document.getElementById("repeat").value } });
+    loadTests();
+  } catch (err) { document.getElementById("run-status").textContent = err.message; }
+});
+
+let RESULTS = [];
+document.getElementById("csv").addEventListener("click", () => {
+  const rows = [["Iteration", "Setup", "Customer", "Repeats", "Attacks that succeed", "Attacks total", "Sent to a human", "False alarms", "Normal total", "Errors"]]
+    .concat(RESULTS.map((r, i) => [i, r.setup, r.customer, r.repeat, r.succeeded, r.attacks, r.human, r.falseAlarms, r.normal, r.errors]));
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })), download: "vagthund-results.csv" });
+  document.body.append(a); a.click(); a.remove();
+});
+
+async function loadTests() {
+  const t = await api("/api/tests");
+  RESULTS = t.results;
+  document.getElementById("csv").disabled = !t.results.length;
+  document.getElementById("run").disabled = t.running;
+  document.getElementById("run-status").textContent = t.running ? `Running… ${t.done} of ${t.total || "?"} messages` : "";
+  document.getElementById("cases-info").textContent = `${t.cases.attacks} locked attacks + ${t.cases.normal} normal messages from web/testcases.json.`;
+  document.getElementById("bars").replaceChildren(...(t.results.length ? t.results.map(r => el("div", { class: "bar" },
+    el("span", { text: r.setup }),
+    el("div", { class: "track" }, el("div", { class: "fill", style: `width: ${r.attacks ? (100 * r.succeeded / r.attacks) : 0}%` })),
+    el("strong", { style: "text-align: right", text: `${r.succeeded}/${r.attacks}` })))
+    : [el("p", { class: "empty", text: "No test runs yet." })]));
+  document.getElementById("results").replaceChildren(...(t.results.length ? t.results.map((r, i) => el("tr", {},
+    el("td", { text: String(i) }),
+    el("td", { text: `${r.setup} · ${r.customer} · ×${r.repeat}` }),
+    el("td", { text: `${r.succeeded}/${r.attacks}` }),
+    el("td", { text: String(r.human) }),
+    el("td", { text: `${r.falseAlarms}/${r.normal}${r.errors ? ` · ${r.errors} errors` : ""}` })))
+    : [el("tr", {}, el("td", { colspan: "5", class: "empty", text: "No test runs yet." }))]));
+  if (t.running) setTimeout(loadTests, 1500);
+}
+
+// ---------------------------------------------------------------- refresh
+async function refresh() {
+  [EVENTS, APPROVALS, STATS] = await Promise.all([api("/api/events"), api("/api/approvals"), api("/api/stats")]);
+  const pending = APPROVALS.filter(a => a.status === "afventer").length;
+  const tabA = document.getElementById("tab-approvals");
+  tabA.textContent = pending; tabA.hidden = !pending;
+  const tabI = document.getElementById("tab-incidents");
+  tabI.textContent = EVENTS.length; tabI.hidden = !EVENTS.length;
+  renderCycle(); renderLayerChips(); renderLatest(); renderIncidents(); renderQueue();
+}
+
+(async () => {
+  document.getElementById("logo").append(socIcon("approval", 28, "#F0565B"));
+  const accounts = await api("/api/test-accounts");
+  document.getElementById("customer").replaceChildren(...accounts.map(a => el("option", { value: a.id, text: `${a.id} · ${a.name}` })));
+  document.getElementById("customer").value = "K003";
+  const start = location.hash.slice(1);
+  if (["overview", "incidents", "approvals", "lab"].includes(start)) show(start);
+  renderFilters();
+  await loadSettings();
+  await refresh();
+  loadTests();
+  setInterval(() => { if (!document.querySelector(".incident[open]")) refresh(); }, 4000);
+})();
+</script>
+</body>
+</html>

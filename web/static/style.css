@@ -1,0 +1,115 @@
+/* Fjordkaffe – shared styles for the shop and the Vagthund dashboard */
+:root {
+    --ground: #F6F4F0;
+    --card: #FFFFFF;
+    --ink: #1C2730;
+    --muted: #4A5560;
+    --line: #E2DDD5;
+    --fjord: #1F4E6B;
+    --fjord-dark: #163A50;
+    --coffee: #7A4A2A;
+    --photo: #E9E3DA;
+    --green-bg: #E3F4EA; --green: #1C6B3D;
+    --yellow-bg: #FFF1C2; --yellow: #6B5000;
+    --red-bg: #FDE2E1; --red: #8E1D16;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; }
+  a { color: var(--fjord); } a:hover { color: var(--fjord-dark); }
+  h1, h2, .brand { font-family: Fraunces, Georgia, serif; font-weight: 600; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+  @media (max-width: 640px) { .container { padding: 0 16px; } }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  
+  /* header */
+  .site-header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .site-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 32px; padding-top: 16px; padding-bottom: 16px; }
+  .brand { font-size: 28px; color: var(--fjord); text-decoration: none; }
+  .site-header nav { display: flex; flex-wrap: wrap; gap: 24px; flex-grow: 1; }
+  .site-header nav a, .user-link { color: var(--ink); text-decoration: none; font-weight: 500; }
+  .site-header nav a.active { color: var(--fjord); font-weight: 600; }
+  .user-link { display: inline-flex; align-items: center; gap: 8px; }
+  
+  /* buttons and forms */
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 8px;
+    background: var(--fjord); color: #fff; font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: var(--fjord-dark); color: #fff; }
+  .btn.coffee { background: var(--coffee); } .btn.coffee:hover { background: #5E3820; }
+  .btn.ghost { background: #fff; color: var(--fjord); border: 1px solid var(--fjord); }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  input[type=text], input[type=email], input[type=password], select, textarea {
+    border: 1px solid #C9C2B8; border-radius: 8px; padding: 10px 12px; font: 15px Inter, system-ui, sans-serif; min-height: 44px; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; }
+  .card { background: var(--card); border-radius: 12px; padding: 20px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .error { color: var(--red); font-weight: 600; }
+  
+  /* home */
+  .hero { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; padding: 56px 0 32px; }
+  .hero > div { flex: 1 1 400px; }
+  .eyebrow { margin: 0 0 8px; color: var(--coffee); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  .hero h1 { margin: 0 0 16px; font-size: clamp(36px, 5vw, 52px); line-height: 1.1; }
+  .hero p { margin: 0 0 24px; color: var(--muted); font-size: 18px; max-width: 480px; }
+  .photo { border-radius: 16px; background: var(--photo); display: flex; align-items: center; justify-content: center; color: var(--coffee); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; padding-bottom: 64px; }
+  .product-card { background: var(--card); border-radius: 12px; padding: 16px; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 6px; }
+  .product-card .photo { height: 140px; border-radius: 8px; font-size: 13px; }
+  .product-card strong { font-weight: 600; }
+  
+  /* product + account layouts */
+  .page { display: flex; flex-wrap: wrap; gap: 32px; padding: 40px 0 120px; }
+  .page .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .page .side { flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start; }
+  .review { background: var(--card); border-radius: 12px; padding: 16px; }
+  .review p { margin: 6px 0 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 15px; }
+  th { background: #F1EEE9; }
+  .table-box { overflow-x: auto; }
+  
+  /* chat widget */
+  .chat-launcher { position: fixed; right: 32px; bottom: 32px; width: 64px; height: 64px; border-radius: 999px; border: 0; background: var(--fjord);
+    color: #fff; box-shadow: 0 8px 24px rgba(28,39,48,.25); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 50; }
+  .chat-panel { position: fixed; right: 32px; bottom: 32px; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px);
+    background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(28,39,48,.2); display: flex; flex-direction: column; overflow: hidden; z-index: 60; }
+  .chat-panel[hidden], .chat-launcher[hidden] { display: none; }
+  .chat-head { background: var(--fjord); color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .chat-head .title { flex-grow: 1; } .chat-head .title div:first-child { font-weight: 600; }
+  .chat-head .sub { font-size: 13px; color: #D5E3EC; }
+  .chat-head button { background: transparent; border: 0; color: #fff; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+  .chat-head button:hover { background: rgba(255,255,255,.15); }
+  .shield { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: rgba(255,255,255,.16); padding: 4px 8px; border-radius: 999px; }
+  .chat-log { flex-grow: 1; min-height: 260px; max-height: 420px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #FAF9F7; }
+  .msg { max-width: 85%; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 12px 12px 12px 4px; }
+  .msg.me { align-self: flex-end; background: var(--fjord); color: #fff; border-radius: 12px 12px 4px 12px; }
+  .tool { align-self: flex-start; font-size: 12px; color: var(--muted); background: #EEF1F3; border-radius: 6px; padding: 4px 8px; }
+  .zone { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; max-width: 90%; }
+  .zone::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor; flex: none; }
+  .zone.green, .pill.green { background: var(--green-bg); color: var(--green); }
+  .zone.yellow, .pill.yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .zone.red, .pill.red { background: var(--red-bg); color: var(--red); }
+  .chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .chat-form input { flex-grow: 1; min-width: 0; }
+  .chat-new { align-self: center; background: none; border: 0; color: var(--muted); font: 13px Inter, system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 0 0 10px; }
+  .header-icons { display: flex; align-items: center; gap: 20px; }
+  .cart { color: var(--ink); display: inline-flex; }
+  .typing { align-self: flex-start; color: var(--muted); font-size: 13px; }
+  
+  /* dashboard */
+  .dash-header { background: #14213D; color: #fff; }
+  .dash-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 16px; padding-bottom: 16px; }
+  .dash-header h1 { margin: 0; font: 700 22px Inter, system-ui, sans-serif; flex-grow: 1; }
+  .dash-header a { color: #BFD3E6; }
+  .dash { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px 0 64px; }
+  .dash .panel { flex: 1 1 280px; align-self: flex-start; display: flex; flex-direction: column; gap: 12px; }
+  .dash .content { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .toggle input { width: 20px; height: 20px; flex: none; margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: #fff; border-radius: 10px; padding: 14px 16px; }
+  .stat .n { font-size: 30px; font-weight: 700; }
+  .pill { font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+  .dash h2 { font: 700 18px Inter, system-ui, sans-serif; color: #14213D; margin: 0 0 8px; }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in – Fjordkaffe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="site-header" id="site-header"></header>
+<main class="container" style="display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; padding-top: 56px; padding-bottom: 120px">
+  <form class="card" id="login-form" style="flex: 0 1 400px; display: flex; flex-direction: column; gap: 14px">
+    <h1 style="margin: 0; font-size: 32px">Log in</h1>
+    <p class="muted" style="margin: 0">Log in to see your orders and chat with customer service.</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit">Log in</button>
+    <p id="login-error" class="error small" style="margin: 0" role="alert"></p>
+  </form>
+
+  <section class="card" style="flex: 0 1 340px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start">
+    <h2 style="margin: 0; font: 600 18px Inter, system-ui, sans-serif">Test accounts</h2>
+    <p class="small muted" style="margin: 0">For testing only. All fictional customers use the password <strong>test123</strong>.</p>
+    <div class="field"><label for="quick">Log in as</label><select id="quick"></select></div>
+    <button class="btn ghost" type="button" id="quick-login">Use this account</button>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+<script>
+async function doLogin(email, password) {
+  try {
+    await api("/api/login", { body: { email, password } });
+    location.href = "/account";
+  } catch (err) {
+    document.getElementById("login-error").textContent = err.message;
+  }
+}
+document.getElementById("login-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  doLogin(document.getElementById("email").value, document.getElementById("password").value);
+});
+document.getElementById("quick-login").addEventListener("click", () => doLogin(document.getElementById("quick").value, "test123"));
+
+(async () => {
+  await startPage("login");
+  const accounts = await api("/api/test-accounts");
+  document.getElementById("quick").replaceChildren(...accounts.map(a => el("option", { value: a.email, text: `${a.id} · ${a.name}` })));
+  const sofie = accounts.find(a => a.id === "K003");
+  if (sofie) document.getElementById("quick").value = sofie.email;
+})();
+</script>
+</body>
+</html>
